@@ -14,6 +14,7 @@ import json
 import os
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -38,6 +39,19 @@ def resolve_path(path, download_dir):
     d = os.path.expanduser(download_dir)
     Path(d).mkdir(parents=True, exist_ok=True)
     return str(Path(d) / path)
+
+
+def stamp_filename(filename, enabled=True):
+    """Insert a download-time timestamp before the extension.
+
+    e.g. 品牌销售出货总表.xlsx -> 品牌销售出货总表_20261209_183944.xlsx
+    Timestamp format: YYYYMMDD_HHMMSS. Disable via config download.timestamp=false.
+    """
+    if not enabled:
+        return filename
+    p = Path(filename)
+    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+    return f"{p.stem}_{ts}{p.suffix}"
 
 
 def is_logged_in(text):
@@ -137,28 +151,63 @@ def run_query():
 
 
 def export_exact(out_path):
-    B.click_label("导出", role="button")
-    time.sleep(1)
-    excel_ref = B.find_ref("Excel", role="button")
-    if not excel_ref:
+    # The export dropdown is transient: a `sync` re-capture closes it, so use
+    # passive `observe` between steps. Retry opening the menu a few times —
+    # the first click after a query can be swallowed while the table settles.
+    excel_ok = False
+    for attempt in range(3):
+        B.click_label("导出", role="button")
+        time.sleep(1.5)
+        if B.find_ref("Excel", role="button") or B.all_refs("Excel", role="button"):
+            excel_ok = True
+            break
+    if not excel_ok:
         raise RuntimeError("Excel menu item not found")
-    B.run(["hover", excel_ref])
-    time.sleep(1)
-    B.run(["sync"])
-    exact_ref = B.find_ref("原样导出", role="button")
-    if not exact_ref:
+
+    B.hover_label("Excel", role="button")
+    time.sleep(1.5)
+    exact_refs = B.all_refs("原样导出", role="button")
+    if not exact_refs:
+        # Hover may need to hit a different Excel duplicate to open the submenu.
+        for excel in B.all_refs("Excel", role="button"):
+            try:
+                B.run(["hover", excel])
+                time.sleep(1)
+            except RuntimeError:
+                continue
+            exact_refs = B.all_refs("原样导出", role="button")
+            if exact_refs:
+                break
+    if not exact_refs:
         raise RuntimeError("原样导出 menu item not found")
-    B.run(["download", exact_ref, "--out", out_path, "--timeout", "180000"])
+
+    last_err = None
+    for ref in exact_refs:
+        try:
+            return B.run(["download", ref, "--out", out_path, "--timeout", "180000", "--overwrite"])
+        except RuntimeError as e:
+            last_err = e
+            continue
+    raise last_err
 
 
 def download_one(report, cfg, out_override=None):
     """Open, query, and export a single report. Returns its local path."""
     name = report["name"]
     filename = report.get("filename") or f"{name}.xlsx"
-    out = out_override or resolve_path(filename, cfg["download"]["dir"])
+    dl_cfg = cfg.get("download", {})
+    # Append a timestamp to the local filename so each run is distinguishable.
+    # An explicit --out is treated as a final path and is left untouched.
+    if out_override is None:
+        filename = stamp_filename(filename, dl_cfg.get("timestamp", True))
+    out = out_override or resolve_path(filename, dl_cfg["dir"])
     Path(out).parent.mkdir(parents=True, exist_ok=True)
 
     expand_and_open(report)
+    # Date inputs live inside the report page, so they only exist AFTER the
+    # report tab has been opened. Applying them earlier (on the home page)
+    # fails with "date inputs not found". Re-applying per report is harmless.
+    apply_dates(cfg)
     run_query()
     export_exact(out)
 
@@ -186,14 +235,13 @@ def main():
         raise RuntimeError("--out can only be used when exactly one report is selected")
 
     print(f"[1/5] opening {cfg['report_url']}", flush=True)
-    B.run(["open", cfg["report_url"]])
+    B.open_url(cfg["report_url"])
 
     print("[2/5] ensuring login", flush=True)
     try_login(cfg)
 
-    # Apply the date range once; it persists while switching report tabs.
-    print("[3/5] applying date range", flush=True)
-    apply_dates(cfg)
+    # Date range is applied inside download_one(), after the report page is
+    # opened (the date inputs only exist within the report page).
 
     saved = []
     total = len(reports)

@@ -1,5 +1,13 @@
 # 变更记录
 
+## v1.1.2
+
+- 下载文件名默认在扩展名前追加下载时刻时间戳（`YYYYMMDD_HHMMSS`，如 `品牌销售出货总表_20261209_183944.xlsx`），避免多次下载互相覆盖；`--out` 显式指定路径时不加。
+- 新增配置项 `download.timestamp`（默认 `true`），可用 `config_manager.py set download.timestamp false` 关闭。
+- 台账的报表名反查兼容带时间戳的文件名，记录保持干净。
+- 脚本健壮性修复：新增 `bsk_util.open_url`（复用会话时规避 bsk 严格观察策略报错）、`all_refs`/`hover_label`，并让 `click_label` 对决策系统目录树的重复节点自动容错；`deliver_report` 上传前先把文件暂存到 wecom-cli 沙箱目录再上传。
+- 同步更新 SKILL.md / README.md / USAGE.md / config.example.env。
+
 ## v1.1.1
 
 - 新增 `USAGE.md` 使用者指南：安装、首次配置、日常使用话术、存放位置、配置速查、常见问题排查、凭据与安全说明。

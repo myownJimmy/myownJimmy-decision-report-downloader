@@ -7,7 +7,7 @@
 | 元信息 | 值 |
 |---|---|
 | 技能标识 | `decision-report-downloader` |
-| 版本 | 1.1.1 |
+| 版本 | 1.1.2 |
 | 作者 | WorkBuddy User |
 | 许可证 | MIT |
 | 仓库 | `https://github.com/myownJimmy/myownJimmy-decision-report-downloader.git` |
@@ -20,6 +20,7 @@
 - 固定走 `导出 → Excel → 原样导出`，避免误用分页导出。
 - 上传企业微信微盘指定文件夹（不存在则自动创建），并把本地路径与微盘路径写入台账。
 - 在企业微信给当前用户推送汇总提醒。
+- 下载文件名默认追加下载时刻时间戳（`YYYYMMDD_HHMMSS`），多次下载不互相覆盖，可用 `config_manager.py set download.timestamp false` 关闭。
 - 账号密码、报表清单、日期范围、微盘位置均为可配置；凭据存放在 skill 目录之外，不随包分发。
 
 ## 安装
@@ -34,10 +35,10 @@ git clone https://github.com/myownJimmy/myownJimmy-decision-report-downloader.gi
 
 **方式 B：从 Release 下载 zip**
 
-在仓库 Releases 页下载 `decision-report-downloader-v1.1.1.zip`，解压到技能目录：
+在仓库 Releases 页下载对应版本的 zip，解压到技能目录：
 
 ```bash
-unzip decision-report-downloader-v1.1.1.zip -d ~/.workbuddy/skills/
+unzip decision-report-downloader-v1.1.2.zip -d ~/.workbuddy/skills/
 ```
 
 zip 首层目录名即技能标识 `decision-report-downloader`，放进去即可识别。
@@ -59,6 +60,7 @@ zip 首层目录名即技能标识 `decision-report-downloader`，放进去即�
 - 报表清单：`config_manager.py report add/remove/list` 管理。
 - 报表路径格式：`2026年数字指标/品牌数据指标/品牌销售出货总表`（参考示例 `2026年数字指标-品牌数据指标-品牌销售出货总表` 亦可）。
 - 日期范围：`config_manager.py set date.mode system_default|custom|ask_each_run`。
+- 文件名时间戳：默认 `download.timestamp=true`，文件名形如 `品牌销售出货总表_20261209_183944.xlsx`；`set download.timestamp false` 可关闭。
 - 微盘：`config_manager.py set wedrive.folder "品牌数据指标"`；`wedrive.space` 留空自动检测机器人自己的共享空间。
 - 提醒：`config_manager.py set notify_wecom false` 可关闭。
 

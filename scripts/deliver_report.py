@@ -15,6 +15,7 @@ import argparse
 import json
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime
 from pathlib import Path
@@ -87,9 +88,23 @@ def get_space_id(space_name, spaces=None):
 
 
 def upload_file(folder_id, local_path, file_name):
-    res = cli(["disk", "files", "upload", "--json", json.dumps(
-        {"folder_id": folder_id, "file_path": local_path, "file_name": file_name},
-        ensure_ascii=False)])
+    # wecom-cli restricts uploads to its sandbox (/private/tmp on macOS).
+    # Stage a uniquely-named copy there before uploading, then clean it up.
+    import shutil
+    import uuid
+    src = Path(local_path).expanduser()
+    staging_dir = Path("/private/tmp") if Path("/private/tmp").is_dir() else Path(tempfile.gettempdir())
+    staged = staging_dir / f"wecom-report-{uuid.uuid4().hex[:8]}-{file_name}"
+    shutil.copy2(src, staged)
+    try:
+        res = cli(["disk", "files", "upload", "--json", json.dumps(
+            {"folder_id": folder_id, "file_path": str(staged), "file_name": file_name},
+            ensure_ascii=False)])
+    finally:
+        try:
+            staged.unlink()
+        except OSError:
+            pass
     f = res.get("file", {})
     if not f.get("id"):
         raise RuntimeError(f"upload failed: {res}")
@@ -104,12 +119,21 @@ def append_ledger(ledger_path, record):
 
 
 def report_name_for(local_path, cfg):
-    """Map a local filename back to a configured report path, if possible."""
-    name = Path(local_path).stem
+    """Map a local filename back to a configured report path, if possible.
+
+    Filenames may carry a ``_YYYYMMDD_HHMMSS`` download timestamp; strip it
+    before matching so the ledger still records the clean report name.
+    """
+    import re
+    file_name = Path(local_path).name
+    stem = re.sub(r"_\d{8}_\d{6}$", "", Path(local_path).stem)
     for r in cfg.get("reports", []):
-        if r.get("filename") == Path(local_path).name or r.get("name") == name:
+        configured = r.get("filename") or f"{r.get('name')}.xlsx"
+        if (configured == file_name
+                or Path(configured).stem == stem
+                or r.get("name") == stem):
             return r.get("path") or r.get("name")
-    return name
+    return stem
 
 
 def main():

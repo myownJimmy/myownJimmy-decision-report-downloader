@@ -43,6 +43,27 @@ def observe():
     return data.get("text", ""), data.get("observation_id")
 
 
+def open_url(url):
+    """Navigate to `url`, robust against bsk's strict observation policy.
+
+    A plain `open` works on a fresh session, but reusing a live, still-changing
+    page triggers "needs an explicit current observation" / "strict observation
+    changed". In that case close the session (fresh blank tab) and open again.
+    """
+    try:
+        return run(["open", url])
+    except RuntimeError as e:
+        msg = str(e)
+        if "observation" not in msg.lower():
+            raise
+    # Clear the stale/changing page and retry from a clean session.
+    try:
+        run(["close"])
+    except RuntimeError:
+        pass
+    return run(["open", url])
+
+
 def find_ref(label, role=None, nth=0, text=None):
     """Find a @eN ref whose visible label matches `label`.
 
@@ -69,11 +90,60 @@ def contains(haystack_text, needle):
     return needle in haystack_text
 
 
+def all_refs(label, role=None, text=None):
+    """Return every @eN ref whose visible label matches `label`."""
+    obs = text if text is not None else observe()[0]
+    return [ref for line in obs.splitlines()
+            for ref, kind, lab in _REF_RE.findall(line)
+            if lab == label and (role is None or kind == role)]
+
+
 def click_label(label, role="button", nth=0):
-    ref = find_ref(label, role=role, nth=nth)
-    if not ref:
-        raise LookupError(f"no element found for label={label!r} role={role!r} nth={nth}")
-    return run(["click", ref])
+    """Click the element labeled `label`.
+
+    The FineReport tree renders each node twice (a hidden duplicate followed
+    by the visible one). Clicking the hidden ref fails with "no visible
+    geometry", so try the requested match first and fall back to the other
+    matches until one actually clicks.
+    """
+    refs = all_refs(label, role=role)
+    if not refs:
+        raise LookupError(f"no element found for label={label!r} role={role!r}")
+    ordered = []
+    if 0 <= nth < len(refs):
+        ordered.append(refs[nth])
+    ordered += [r for i, r in enumerate(refs) if i != nth]
+    last_err = None
+    for ref in ordered:
+        try:
+            return run(["click", ref])
+        except RuntimeError as e:
+            msg = str(e)
+            if "no visible geometry" in msg or "not visible" in msg:
+                last_err = e
+                continue
+            raise
+    raise last_err
+
+
+def hover_label(label, role="button", nth=0):
+    """Hover the element labeled `label`, trying duplicate matches on failure."""
+    refs = all_refs(label, role=role)
+    if not refs:
+        raise LookupError(f"no element found for label={label!r} role={role!r}")
+    ordered = ([refs[nth]] if 0 <= nth < len(refs) else []) + [
+        r for i, r in enumerate(refs) if i != nth]
+    last_err = None
+    for ref in ordered:
+        try:
+            return run(["hover", ref])
+        except RuntimeError as e:
+            msg = str(e)
+            if "no visible geometry" in msg or "not visible" in msg:
+                last_err = e
+                continue
+            raise
+    raise last_err
 
 
 def wait_for_label(label, role="button", timeout=60, interval=2):

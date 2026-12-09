@@ -48,6 +48,7 @@ DEFAULTS = {
     },
     "download": {
         "dir": "~/Downloads",
+        "timestamp": True,  # append _YYYYMMDD_HHMMSS before the extension
     },
     "wedrive": {
         # Leave space empty to auto-detect the bot's own shared space at runtime.

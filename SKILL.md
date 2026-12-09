@@ -9,7 +9,7 @@ examples_zh:
 - "下载决策系统的品牌销售出货总表"
 - "批量下载这几份报表并传到微盘"
 - "导出 2026年数字指标的报表，提醒我"
-version: 1.1.1
+version: 1.1.2
 author: WorkBuddy User
 agent_created: true
 ---
@@ -29,7 +29,7 @@ agent_created: true
 
 ## 配置与凭据（重要）
 
-配置文件路径：`~/.workbuddy/decision-report-downloader/config.json`（权限 600）。**存放在 skill 目录之外**，打包/分发 skill 不会泄露凭据。字段包括 account / password / report_url / **reports[]**（报表列表）/ date{mode,start,end} / download{dir} / wedrive{space,folder,upload} / notify_wecom / ledger。
+配置文件路径：`~/.workbuddy/decision-report-downloader/config.json`（权限 600）。**存放在 skill 目录之外**，打包/分发 skill 不会泄露凭据。字段包括 account / password / report_url / **reports[]**（报表列表）/ date{mode,start,end} / download{dir,timestamp} / wedrive{space,folder,upload} / notify_wecom / ledger。其中 `download.timestamp`（默认 `true`）控制下载文件名是否追加下载时刻时间戳。
 
 **报表路径格式**：用 `/` 分隔层级，最后一段为报表名，前面为逐级目录，例如 `2026年数字指标/品牌数据指标/品牌销售出货总表`。用户若用 `-` 格式（参考示例 `2026年数字指标-品牌数据指标-品牌销售出货总表`），脚本会自动归一化。每个报表存为 `{path, groups[], name, filename}`，`filename` 默认 `<报表名>.xlsx`。
 
@@ -84,7 +84,7 @@ python3 <skill>/scripts/download_report.py --only "<路径或报表名>"
 python3 <skill>/scripts/download_report.py --only "<名称>" --out "/some/path/x.xlsx"
 ```
 
-脚本会自动：打开决策系统 → 判断登录态 → **按报表列表逐份**展开各级目录、打开报表、点"查询"等待数据加载、导出 `Excel > 原样导出` → 保存到本地。日期范围只填一次（切换报表页签时通常保留）。每份成功输出一行 `OK: <路径> (<字节数> bytes)`，末尾输出：
+脚本会自动：打开决策系统 → 判断登录态 → **按报表列表逐份**展开各级目录、打开报表、点"查询"等待数据加载、导出 `Excel > 原样导出` → 保存到本地。日期范围只填一次（切换报表页签时通常保留）。**下载文件名默认在扩展名前追加下载时刻时间戳**（`YYYYMMDD_HHMMSS`，例如 `品牌销售出货总表_20261209_183944.xlsx`），避免多次下载互相覆盖；用 `--out` 显式指定路径时不加时间戳。可用 `config_manager.py set download.timestamp false` 关闭。每份成功输出一行 `OK: <路径> (<字节数> bytes)`，末尾输出：
 
 - `DOWNLOADED_COUNT=<n>`：本次下载份数。
 - `DOWNLOADED_PATHS=<json数组>`：所有本地路径，步骤 2 直接拿这个数组。
@@ -132,6 +132,7 @@ A2ASendMessage(agent_id=<运行时企业微信消息 Agent 的 id>,
 - **凭据**：只在 `config_manager.py init/set` 时写入；任何回复中不得回显明文密码；`show` 默认脱敏。
 - **ID 不外露**：微盘的 space_id / folder_id / file_id 等仅内部流转，回复中用可读名称（空间名、文件夹名、路径）。
 - **导出方式固定**：必须走 `导出 > Excel > 原样导出`，不要用"分页导出"或"分页分Sheet导出"。
+- **文件名时间戳**：默认给下载文件名追加 `YYYYMMDD_HHMMSS` 时间戳以区分每次下载；上传微盘与台账均沿用该文件名。需要固定文件名时 `set download.timestamp false`。
 - **登录态**：bsk 会话可能保留上次登录，脚本会先判断；不要重复登录导致会话异常。
 - **不要盲目重试**：bsk 出现 `dialog_pending` / `effect_state=unknown` / 框架变化时，先 `sync` 并观察实际状态再决定下一步。
 
@@ -142,7 +143,7 @@ A2ASendMessage(agent_id=<运行时企业微信消息 Agent 的 id>,
 
 ## 资源
 
-- `scripts/config_manager.py`：配置与凭据管理（init / show / get / set / exists / reset / path / **report add|remove|list**）。
+- `scripts/config_manager.py`：配置与凭据管理（init / show / get / set / exists / reset / path / **report add|remove|list**）。时间戳开关：`set download.timestamp false`。
 - `scripts/bsk_util.py`：bsk 辅助函数（按文字定位 @eN、观察、点击、等待）。
 - `scripts/download_report.py`：登录 + 按报表列表逐份导航/查询/导出/下载（支持 `--only`）。
 - `scripts/deliver_report.py`：多文件微盘上传 + 台账记录 + 提醒文案生成。

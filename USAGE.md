@@ -154,7 +154,14 @@ python3 ~/.workbuddy/skills/decision-report-downloader/scripts/config_manager.py
 
 ### 1. 本机下载目录
 
-默认 `~/Downloads/`，文件名就是报表名，例如 `品牌销售出货总表.xlsx`。
+默认 `~/Downloads/`，文件名是报表名加下载时刻时间戳，例如 `品牌销售出货总表_20261209_183944.xlsx`（时间戳格式 `年月日_时分秒`）。这样每次下载都是独立文件，不会被上一次覆盖，方便对比不同批次的数据。
+
+想改成不带时间戳的固定文件名（`品牌销售出货总表.xlsx`，每次覆盖）：
+
+```bash
+python3 ~/.workbuddy/skills/decision-report-downloader/scripts/config_manager.py \
+  set download.timestamp false
+```
 
 想换位置：
 
@@ -222,6 +229,7 @@ python3 ~/.workbuddy/skills/decision-report-downloader/scripts/config_manager.py
 | 改微盘文件夹 | `config_manager.py set wedrive.folder "文件夹名"` |
 | 关掉微盘上传（只下本地） | `config_manager.py set wedrive.upload false` |
 | 关掉企业微信提醒 | `config_manager.py set notify_wecom false` |
+| 文件名不要时间戳（固定名、每次覆盖） | `config_manager.py set download.timestamp false` |
 | 查配置文件在哪 | `config_manager.py path` |
 
 ### 日期范围的三种模式
@@ -256,6 +264,7 @@ python3 ~/.workbuddy/skills/decision-report-downloader/scripts/download_report.p
 | 报错 `bsk: command not found` | 没装浏览器自动化 | 装 `browser-skill` 技能 |
 | 报错 `wecom-cli: command not found` | 没装企业微信插件 | 装 `wecom-unified` 插件 |
 | 换电脑后又要重新填账号 | 配置存在本机，不跟着技能走 | 正常现象，重新跑一次首次配置即可（凭据不随包分发是刻意设计） |
+| 文件名带了串数字，想去掉 | 默认开启时间戳后缀 | `config_manager.py set download.timestamp false` 即可关掉 |
 
 > 排查通用套路：先跑 `config_manager.py show` 看配置对不对，再看 `download_ledger.jsonl` 看上次到底发生了什么。
 
@@ -322,6 +331,7 @@ python3 $S/config_manager.py report list                   # 报表清单
 python3 $S/config_manager.py report add "路径"              # 加报表
 python3 $S/config_manager.py report remove "报表名"          # 删报表
 python3 $S/config_manager.py set date.mode ask_each_run    # 改日期模式
+python3 $S/config_manager.py set download.timestamp false  # 文件名不加时间戳
 
 # 执行（一般不用手敲，直接跟它说话就行）
 python3 $S/download_report.py                              # 下载清单里全部报表
@@ -331,6 +341,6 @@ python3 $S/deliver_report.py "/path/a.xlsx" "/path/b.xlsx" # 上传微盘 + 生�
 
 ---
 
-**版本**：1.1.1 ｜ **许可证**：MIT ｜ **仓库**：<https://github.com/myownJimmy/myownJimmy-decision-report-downloader>
+**版本**：1.1.2 ｜ **许可证**：MIT ｜ **仓库**：<https://github.com/myownJimmy/myownJimmy-decision-report-downloader>
 
 遇到文档没覆盖的问题，把 `config_manager.py show`（密码是脱敏的，可以放心贴）和报错原文一起发出来，比较好定位。
