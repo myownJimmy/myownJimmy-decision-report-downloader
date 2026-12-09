@@ -8,7 +8,7 @@
 | 版本 | 1.1.0 |
 | 作者 | WorkBuddy User |
 | 许可证 | MIT |
-| 仓库 | `https://github.com/__OWNER__/__REPO__.git` |
+| 仓库 | `https://github.com/myownJimmy/myownJimmy-decision-report-downloader.git` |
 | 运行环境 | macOS / Linux · Python 3.9+ |
 
 ## 功能特性
@@ -25,7 +25,7 @@
 **方式 A：从源码克隆（推荐）**
 
 ```bash
-git clone https://github.com/__OWNER__/__REPO__.git ~/.workbuddy/skills/decision-report-downloader
+git clone https://github.com/myownJimmy/myownJimmy-decision-report-downloader.git ~/.workbuddy/skills/decision-report-downloader
 ```
 
 重启 / 刷新 WorkBuddy 客户端即可被发现。
