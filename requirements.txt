@@ -1,0 +1,8 @@
+# 无第三方依赖
+# 本技能所有脚本仅使用 Python 标准库，无需 pip install。
+#
+# ── 系统依赖 ──────────────────────────────
+# Python 3.9+      运行 scripts/ 下的脚本
+# bsk CLI          browser-skill 技能提供，需在 PATH 中可用（浏览器自动化）
+# wecom-cli        企业微信 wecom-unified 插件提供（微盘上传）
+# 企业微信消息 Agent（大圆）  通过 A2A 发送提醒，由 WorkBuddy 运行环境提供

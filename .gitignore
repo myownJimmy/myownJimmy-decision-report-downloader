@@ -1,0 +1,24 @@
+# 真实凭证与运行时配置（绝不进仓库）
+*.env
+!config.example.env
+config.json
+download_ledger.jsonl
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 打包产物
+*.zip
+dist/
+build/
+
+# 下载的数据文件
+*.xlsx
+*.xls
+
+# 编辑器 / 系统
+.DS_Store
+.idea/
+.vscode/
