@@ -2,10 +2,12 @@
 
 > 一句话：在对话里说"下载决策系统的 XX 报表"， skill 自动登录数据决策系统、按 `导出 → Excel → 原样导出` 下载报表、上传企业微信微盘、记录保存地址，并在企业微信推送提醒。首次使用会询问账号密码并让你指定要下载的报表，支持一次下载多份。
 
+**第一次用？先看 [USAGE.md](USAGE.md)** —— 面向使用者的保姆级指南：安装、首次配置、日常怎么说、出问题怎么排查。本文件偏项目说明，USAGE.md 偏手把手教学。
+
 | 元信息 | 值 |
 |---|---|
 | 技能标识 | `decision-report-downloader` |
-| 版本 | 1.1.0 |
+| 版本 | 1.1.1 |
 | 作者 | WorkBuddy User |
 | 许可证 | MIT |
 | 仓库 | `https://github.com/myownJimmy/myownJimmy-decision-report-downloader.git` |
@@ -32,10 +34,10 @@ git clone https://github.com/myownJimmy/myownJimmy-decision-report-downloader.gi
 
 **方式 B：从 Release 下载 zip**
 
-在仓库 Releases 页下载 `decision-report-downloader-v1.1.0.zip`，解压到技能目录：
+在仓库 Releases 页下载 `decision-report-downloader-v1.1.1.zip`，解压到技能目录：
 
 ```bash
-unzip decision-report-downloader-v1.1.0.zip -d ~/.workbuddy/skills/
+unzip decision-report-downloader-v1.1.1.zip -d ~/.workbuddy/skills/
 ```
 
 zip 首层目录名即技能标识 `decision-report-downloader`，放进去即可识别。
@@ -77,6 +79,7 @@ zip 首层目录名即技能标识 `decision-report-downloader`，放进去即�
 decision-report-downloader/
 ├── SKILL.md                      # 技能定义与执行流程（入口）
 ├── README.md                     # 本文件（给人看的门面）
+├── USAGE.md                      # 使用者指南（安装/配置/日常使用/排错）
 ├── LICENSE                       # MIT 许可证
 ├── requirements.txt              # 依赖声明（无第三方依赖）
 ├── config.example.env            # 配置模板（仅占位符）

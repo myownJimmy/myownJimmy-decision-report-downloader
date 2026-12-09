@@ -9,7 +9,7 @@ examples_zh:
 - "下载决策系统的品牌销售出货总表"
 - "批量下载这几份报表并传到微盘"
 - "导出 2026年数字指标的报表，提醒我"
-version: 1.1.0
+version: 1.1.1
 author: WorkBuddy User
 agent_created: true
 ---
