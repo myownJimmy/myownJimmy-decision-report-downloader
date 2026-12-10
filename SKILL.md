@@ -2,14 +2,14 @@
 name: decision-report-downloader
 display_name: 决策系统报表下载与交付
 display_name_en: Decision Report Downloader
-description: 登录 FineReport 数据决策系统下载指定报表，按"导出-Excel-原样导出"导出，保存到企业微信微盘并在企业微信提醒。当用户要求"下载决策系统报表""导出品牌销售出货总表""批量下载报表"时使用。首次确认账号密码并让用户指定报表，支持多报表。
-description_zh: 从数据决策系统批量下载报表，导出 Excel 后上传微盘并推送提醒。
-description_en: Batch-download reports from a FineReport decision system, export to Excel, upload to WeDrive and notify.
+description: 登录 FineReport 数据决策系统下载指定报表，按"导出-Excel-原样导出"导出，保存到企业微信微盘。当用户要求"下载决策系统报表""导出品牌销售出货总表""批量下载报表"时使用。首次确认账号密码并让用户指定报表，支持多报表。
+description_zh: 从数据决策系统批量下载报表，导出 Excel 后上传微盘保存。
+description_en: Batch-download reports from a FineReport decision system, export to Excel and save to WeDrive.
 examples_zh:
 - "下载决策系统的品牌销售出货总表"
 - "批量下载这几份报表并传到微盘"
 - "导出 2026年数字指标的报表，提醒我"
-version: 1.1.2
+version: 1.1.3
 author: WorkBuddy User
 agent_created: true
 ---
@@ -18,18 +18,18 @@ agent_created: true
 
 ## 用途
 
-把"登录决策系统 → 查询报表 → Excel 原样导出 → 上传微盘 → 记录地址 → 企业微信提醒"这条链路固化为可重复执行的流程。凭据与配置持久化在 skill 目录之外，首次需确认账号密码并让用户指定要下载的报表，之后自动复用。**支持一次下载多个报表**：报表以列表形式配置，脚本逐份打开、查询、导出、上传。
+把"登录决策系统 → 查询报表 → Excel 原样导出 → 上传微盘 → 记录地址"这条链路固化为可重复执行的流程。下载并保存到微盘后即结束，**默认不再发送企业微信提醒消息**（如需要可用 `config_manager.py set notify_wecom true` 开启）。凭据与配置持久化在 skill 目录之外，首次需确认账号密码并让用户指定要下载的报表，之后自动复用。**支持一次下载多个报表**：报表以列表形式配置，脚本逐份打开、查询、导出、上传。
 
 ## 前置依赖
 
 - **浏览器自动化**：`bsk` CLI（browser-skill 技能提供），需在 PATH 中可用。脚本直接调用 `bsk`，不依赖固定工作目录。
 - **企业微信微盘**：`wecom-cli`（由 wecom-unified 插件提供，通常已在 PATH）。上传为非消息类操作，走 CLI。
-- **企业微信提醒**：通过 A2A 消息 Agent（大圆）发送给当前用户。脚本只生成提醒文案，实际发送由 agent 完成。
+- **企业微信提醒（默认关闭）**：默认不发送。仅当 `notify_wecom=true` 时，才通过 A2A 消息 Agent（大圆）发送给当前用户；脚本只生成提醒文案，实际发送由 agent 完成。
 - **Python 3**：调用所有 `scripts/*.py`。
 
 ## 配置与凭据（重要）
 
-配置文件路径：`~/.workbuddy/decision-report-downloader/config.json`（权限 600）。**存放在 skill 目录之外**，打包/分发 skill 不会泄露凭据。字段包括 account / password / report_url / **reports[]**（报表列表）/ date{mode,start,end} / download{dir,timestamp} / wedrive{space,folder,upload} / notify_wecom / ledger。其中 `download.timestamp`（默认 `true`）控制下载文件名是否追加下载时刻时间戳。
+配置文件路径：`~/.workbuddy/decision-report-downloader/config.json`（权限 600）。**存放在 skill 目录之外**，打包/分发 skill 不会泄露凭据。字段包括 account / password / report_url / **reports[]**（报表列表）/ date{mode,start,end} / download{dir,timestamp} / wedrive{space,folder,upload} / notify_wecom / ledger。其中 `download.timestamp`（默认 `true`）控制下载文件名是否追加下载时刻时间戳；`notify_wecom`（默认 `false`）控制在保存到微盘后是否额外推送一条企业微信提醒消息，默认不推送。
 
 **报表路径格式**：用 `/` 分隔层级，最后一段为报表名，前面为逐级目录，例如 `2026年数字指标/品牌数据指标/品牌销售出货总表`。用户若用 `-` 格式（参考示例 `2026年数字指标-品牌数据指标-品牌销售出货总表`），脚本会自动归一化。每个报表存为 `{path, groups[], name, filename}`，`filename` 默认 `<报表名>.xlsx`。
 
@@ -109,20 +109,22 @@ python3 <skill>/scripts/deliver_report.py "<路径1>" "<路径2>" "<路径3>"
 
 若 `wedrive.upload=false`，跳过上传，仅记录本地路径。
 
-### 步骤 3：企业微信推送提醒
+### 步骤 3：企业微信推送提醒（默认跳过）
 
-仅当 `notify_wecom=true` 时执行。取步骤 2 输出的 `REMINDER=` 文案，通过 A2A 消息 Agent（大圆）发送给当前用户：
+**默认不执行**：`notify_wecom` 默认为 `false`，下载并保存到微盘后链路即结束，不再推送企业微信提醒消息。仅在对话中报告下载与保存结果即可，不要额外发消息、也不要向用户确认。
+
+仅当用户显式开启 `notify_wecom=true` 时才执行本步骤：取步骤 2 输出的 `REMINDER=` 文案，通过 A2A 消息 Agent（大圆）发送给当前用户：
 
 ```
 A2ASendMessage(agent_id=<运行时企业微信消息 Agent 的 id>,
   message="请给当前用户发送一条提醒消息，内容为：<REMINDER文案>")
 ```
 
-发送后确认返回结果（是否成功）。`notify_wecom=false` 时跳过，仅在对话中报告结果。
+发送后确认返回结果（是否成功）。
 
 ### 步骤 4：收尾
 
-记忆一条工作日志到当前项目 `YYYY-MM-DD.md`，包含报表清单、日期范围、本地路径、微盘路径、是否提醒成功。
+记忆一条工作日志到当前项目 `YYYY-MM-DD.md`，包含报表清单、日期范围、本地路径、微盘路径；仅在确实发送了提醒时记录提醒是否成功。
 
 ## 关键约束
 
@@ -133,6 +135,7 @@ A2ASendMessage(agent_id=<运行时企业微信消息 Agent 的 id>,
 - **ID 不外露**：微盘的 space_id / folder_id / file_id 等仅内部流转，回复中用可读名称（空间名、文件夹名、路径）。
 - **导出方式固定**：必须走 `导出 > Excel > 原样导出`，不要用"分页导出"或"分页分Sheet导出"。
 - **文件名时间戳**：默认给下载文件名追加 `YYYYMMDD_HHMMSS` 时间戳以区分每次下载；上传微盘与台账均沿用该文件名。需要固定文件名时 `set download.timestamp false`。
+- **不主动发企业微信消息**：默认 `notify_wecom=false`，下载并保存微盘后链路即结束；不要在企业微信推送提醒，也不要发消息向用户确认。只有用户明确要求提醒且已 `set notify_wecom true` 时才走步骤 3。
 - **登录态**：bsk 会话可能保留上次登录，脚本会先判断；不要重复登录导致会话异常。
 - **不要盲目重试**：bsk 出现 `dialog_pending` / `effect_state=unknown` / 框架变化时，先 `sync` 并观察实际状态再决定下一步。
 

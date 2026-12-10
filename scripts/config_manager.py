@@ -56,7 +56,7 @@ DEFAULTS = {
         "folder": "品牌数据指标",
         "upload": True,
     },
-    "notify_wecom": True,
+    "notify_wecom": False,  # no WeCom reminder by default: download + save to WeDrive is the whole flow
     "ledger": str(CONFIG_DIR / "download_ledger.jsonl"),
 }
 

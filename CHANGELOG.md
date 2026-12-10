@@ -1,5 +1,11 @@
 # 变更记录
 
+## v1.1.3
+
+- 企业微信提醒默认关闭：`notify_wecom` 默认值由 `true` 改为 `false`，下载并保存到微盘后链路即结束，不再额外推送提醒消息，也不需要用户确认。需要提醒时用 `config_manager.py set notify_wecom true` 开启。
+- 健壮性修复：单日期框报表（如"总长日报"系列）不再因缺少起止日期对而报错，改为保留系统默认日期。
+- 同步更新 SKILL.md / README.md / USAGE.md / config.example.env / references/wecom-delivery.md。
+
 ## v1.1.2
 
 - 下载文件名默认在扩展名前追加下载时刻时间戳（`YYYYMMDD_HHMMSS`，如 `品牌销售出货总表_20261209_183944.xlsx`），避免多次下载互相覆盖；`--out` 显式指定路径时不加。

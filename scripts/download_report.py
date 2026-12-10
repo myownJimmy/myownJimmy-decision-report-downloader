@@ -133,6 +133,13 @@ def apply_dates(cfg):
     textboxes = [m for line in text.splitlines() for m in B._REF_RE.findall(line)
                  if m[1] == "textbox"]
     if len(textboxes) < 2:
+        # Some reports (e.g. 总长日报 series) are single-day queries with only
+        # one date box pre-filled by the system. There is no start/end pair to
+        # set, so keep the system default rather than failing the whole run.
+        if len(textboxes) == 1:
+            print("  (single date box detected; keeping system default date)",
+                  flush=True)
+            return
         raise RuntimeError("date inputs not found")
     start_ref, end_ref = textboxes[0][0], textboxes[1][0]
     B.run(["fill", start_ref, "--value", start])

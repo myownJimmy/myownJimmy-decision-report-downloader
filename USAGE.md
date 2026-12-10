@@ -2,7 +2,7 @@
 
 > 给第一次用这个技能的同事。照着走一遍，大约 5 分钟，之后每次只需要说一句话。
 
-**这个技能解决什么问题**：以前下载一份报表，要打开决策系统、输账号密码、点进三层目录、找到报表、等数据加载、点导出、选 Excel、选"原样导出"、再把文件传到微盘、最后在群里说一声"报表已更新"。现在这些动作全部交给它，你只需要说一句"下载决策系统的 XX 报表"。
+**这个技能解决什么问题**：以前下载一份报表，要打开决策系统、输账号密码、点进三层目录、找到报表、等数据加载、点导出、选 Excel、选"原样导出"、再把文件传到微盘。现在这些动作全部交给它，你只需要说一句"下载决策系统的 XX 报表"，下载并保存到微盘就结束了（默认不会额外发企业微信提醒消息）。
 
 ---
 
@@ -43,18 +43,18 @@
 | WorkBuddy 客户端 | 你正在用 | — |
 | `bsk` 命令（浏览器自动化） | 终端执行 `which bsk`，有输出即可 | 装 WorkBuddy 的 `browser-skill` 技能 |
 | `wecom-cli` 命令（企业微信微盘） | 终端执行 `which wecom-cli`，有输出即可 | 装 WorkBuddy 的 `wecom-unified` 插件 |
-| 企业微信消息 Agent | WorkBuddy 里能正常发企业微信消息 | 检查企业微信连接状态 |
+| 企业微信消息 Agent | 仅当开启"提醒"功能时才需要；默认不发消息，可忽略此项 | 检查企业微信连接状态 |
 
 Python 3.9 以上即可，**不需要 `pip install` 任何东西**（脚本只用标准库）。
 
 ### 方式 A：下载 zip（推荐，最简单）
 
 1. 打开仓库的 Releases 页面：<https://github.com/myownJimmy/myownJimmy-decision-report-downloader/releases>
-2. 下载 `decision-report-downloader-v1.1.1.zip`
+2. 下载 `decision-report-downloader-v1.1.3.zip`
 3. 解压到技能目录：
 
 ```bash
-unzip decision-report-downloader-v1.1.1.zip -d ~/.workbuddy/skills/
+unzip decision-report-downloader-v1.1.3.zip -d ~/.workbuddy/skills/
 ```
 
 zip 里的首层目录名就是技能标识 `decision-report-downloader`，解压完路径应该是：
@@ -130,19 +130,20 @@ python3 ~/.workbuddy/skills/decision-report-downloader/scripts/config_manager.py
 
 | 你说 | 它做什么 |
 |---|---|
-| 「下载决策系统的品牌销售出货总表」 | 下载该报表 → 上传微盘 → 企业微信提醒你 |
+| 「下载决策系统的品牌销售出货总表」 | 下载该报表 → 上传微盘 → 结束（默认不发提醒） |
 | 「下载今天的报表」「更新一下品牌数据指标」 | 同上（按你配置的报表清单） |
-| 「批量下载这几份报表并传到微盘」 | 清单里的报表逐份下载、批量上传、汇总提醒 |
+| 「批量下载这几份报表并传到微盘」 | 清单里的报表逐份下载、批量上传，保存完成即结束 |
 | 「这次只下载 XX 报表」 | 只下这一份，**不改**你的配置清单 |
 | 「以后加上 XX 报表」「不再下载 XX 了」 | 永久修改配置清单 |
 | 「我要 11 月的报表，11月1号到11月30号」 | 按你给的范围下载（需开启日期询问模式） |
 
-### 它内部会做这四步
+### 它内部会做这三步
 
 1. **打开决策系统** —— 已经是登录态就直接跳过登录
 2. **逐份报表**：展开目录 → 打开报表 → 点"查询" → 等数据加载 → `导出 → Excel → 原样导出`
-3. **上传微盘** —— 放到指定文件夹，没有这个文件夹会自动建
-4. **企业微信提醒** —— 给你推一条汇总消息，附上报表名和保存位置
+3. **上传微盘** —— 放到指定文件夹，没有这个文件夹会自动建；保存完成即结束
+
+> 到这里整个流程就结束了，**默认不会发企业微信提醒消息**，也不会再找你确认。想收到提醒的话见[第五节第 4 点](#4-企业微信提醒默认关闭)。
 
 > 为什么一定要走"原样导出"？因为"分页导出"会把数据按页拆开，行数一多就丢数据。"原样导出"才是完整的一张表。
 
@@ -150,7 +151,7 @@ python3 ~/.workbuddy/skills/decision-report-downloader/scripts/config_manager.py
 
 ## 五、下载完，东西都存哪了
 
-一次运行结束，会有**三个地方**留下痕迹：
+一次运行结束，会有**三个地方**留下痕迹（本地下载目录、企业微信微盘、本地台账；企业微信提醒默认不发，见下方第 4 点）：
 
 ### 1. 本机下载目录
 
@@ -198,14 +199,18 @@ python3 ~/.workbuddy/skills/decision-report-downloader/scripts/config_manager.py
 tail -5 ~/.workbuddy/decision-report-downloader/download_ledger.jsonl
 ```
 
-### 4. 企业微信提醒
+### 4. 企业微信提醒（默认关闭）
 
-会给你推一条消息，汇总这次下载了哪几份、存在哪里。不想收就关掉：
+**默认不发提醒**：下载并保存到微盘后流程就结束了，不会给你推消息，也不会找你确认——这正是省事的地方。
+
+如果你确实想每次收到一条汇总消息（下载了哪几份、存在哪里），可以手动开启：
 
 ```bash
 python3 ~/.workbuddy/skills/decision-report-downloader/scripts/config_manager.py \
-  set notify_wecom false
+  set notify_wecom true
 ```
+
+想再关掉就改回 `false`。
 
 ---
 
@@ -228,7 +233,7 @@ python3 ~/.workbuddy/skills/decision-report-downloader/scripts/config_manager.py
 | 恢复系统默认日期 | `config_manager.py set date.mode system_default` |
 | 改微盘文件夹 | `config_manager.py set wedrive.folder "文件夹名"` |
 | 关掉微盘上传（只下本地） | `config_manager.py set wedrive.upload false` |
-| 关掉企业微信提醒 | `config_manager.py set notify_wecom false` |
+| 开启企业微信提醒（默认关） | `config_manager.py set notify_wecom true` |
 | 文件名不要时间戳（固定名、每次覆盖） | `config_manager.py set download.timestamp false` |
 | 查配置文件在哪 | `config_manager.py path` |
 
@@ -260,7 +265,7 @@ python3 ~/.workbuddy/skills/decision-report-downloader/scripts/download_report.p
 | 提示找不到某份报表 | 报表路径层级和目录树不一致 | `report list` 核对，改层级后 `report add` 重新加 |
 | 微盘上传失败 | 目标空间没写权限 | 机器人只能写自己的共享空间，把 `wedrive.space` 留空让它自动检测 |
 | 下载的文件是空的/行数少 | 日期范围内没数据 | 换成 `ask_each_run` 模式，手动指定一个有数据的时间段试试 |
-| 企业微信没收到提醒 | 通知被关了，或连接异常 | `config_manager.py get notify_wecom` 确认输出为 `True`；检查企业微信连接状态 |
+| 企业微信没收到提醒 | 提醒默认就是关闭的；或开启后连接异常 | 这是默认行为，想收到就 `config_manager.py set notify_wecom true`；若已开启仍收不到，检查企业微信连接状态 |
 | 报错 `bsk: command not found` | 没装浏览器自动化 | 装 `browser-skill` 技能 |
 | 报错 `wecom-cli: command not found` | 没装企业微信插件 | 装 `wecom-unified` 插件 |
 | 换电脑后又要重新填账号 | 配置存在本机，不跟着技能走 | 正常现象，重新跑一次首次配置即可（凭据不随包分发是刻意设计） |
@@ -341,6 +346,6 @@ python3 $S/deliver_report.py "/path/a.xlsx" "/path/b.xlsx" # 上传微盘 + 生�
 
 ---
 
-**版本**：1.1.2 ｜ **许可证**：MIT ｜ **仓库**：<https://github.com/myownJimmy/myownJimmy-decision-report-downloader>
+**版本**：1.1.3 ｜ **许可证**：MIT ｜ **仓库**：<https://github.com/myownJimmy/myownJimmy-decision-report-downloader>
 
 遇到文档没覆盖的问题，把 `config_manager.py show`（密码是脱敏的，可以放心贴）和报错原文一起发出来，比较好定位。

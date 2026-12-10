@@ -61,7 +61,7 @@ wecom-cli disk files upload --json '{"folder_id":"<folder_id>","file_path":"/abs
   ```
 - `message` 是给大圆的任务指令，不是转发原文；需包含"给当前用户"与目标文案。
 - 若返回状态非终态（working/submitted/input-required 等），用 A2AGetTask 轮询到完成。
-- `notify_wecom=false` 时不发送，仅在对话里报告。
+- `notify_wecom` 默认 `false`：不发送提醒、不找用户确认，下载并保存到微盘后流程即结束，仅在对话里报告结果。只有显式设为 `true` 时才按上述方式发送。
 
 ## ID 与隐私约束
 
